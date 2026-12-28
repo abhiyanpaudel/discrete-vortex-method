@@ -37,20 +37,25 @@ def main():
     parser.add_argument("--panels", type=int, default=100)
     parser.add_argument("--placement", choices=["camber", "matlab"], default="camber")
     parser.add_argument("--height", type=float, help="quarter-chord height divided by chord")
+    parser.add_argument("--cl-ref", type=float, help="reference free-air lift coefficient for --height")
     parser.add_argument("--plot", action="store_true")
     args = parser.parse_args()
     try:
         if args.height is None:
+            if args.cl_ref is not None:
+                parser.error("--cl-ref requires --height")
             result = camberline(args.series, args.alpha, args.panels, placement=args.placement)
         else:
             if args.placement != "camber":
                 parser.error("--height uses camber-line coordinates")
-            result = ground_effect(args.series, args.alpha, args.height, args.panels)
+            result = ground_effect(args.series, args.alpha, args.height, args.panels, cl_ref=args.cl_ref)
     except ValueError as error:
         parser.error(str(error))
     print(f"NACA {args.series}   alpha = {args.alpha:g} deg   panels = {args.panels}   cl = {result.cl:.8f}")
     if args.height is not None:
-        print(f"h/c = {args.height:g}   free-air cl = {result.cl_free:.8f}")
+        print(f"h/c = {args.height:g}   free-air DVM cl = {result.cl_free:.8f}")
+        if result.cl_ref is not None:
+            print(f"reference free-air cl = {result.cl_ref:.8f}")
     if args.plot:
         plot(args.series, result, args.alpha, args.height)
 

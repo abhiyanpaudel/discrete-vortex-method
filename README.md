@@ -7,6 +7,7 @@ Discrete vortex method using lumped vortices on NACA 4-digit airfoils. For the m
 | Camber line | [dvm_camberline.m](dvm_camberline.m) | [camberline](python/discrete_vortex_method/dvm.py) |
 | Airfoil surface | [dvm_airfoil_surface.m](dvm_airfoil_surface.m) | — |
 | Ground effect | [dvm_ground_effect.m](dvm_ground_effect.m) | [ground_effect](python/discrete_vortex_method/ground.py) |
+| Ground effect with prescribed free-air lift | [dvm_based_model.m](dvm_based_model.m) | [ground_effect with cl_ref](python/discrete_vortex_method/ground.py) |
 
 ## Python 3.10+
 
@@ -38,4 +39,25 @@ Measure `h_qcp` from the wall to the quarter point of the straight chord, in the
 
 The wall is flat and impermeable. The model excludes waves, viscous effects and finite span. Add `--height 0.25` to plot a case at `h/c = 0.25`.
 
-Run `python -m unittest discover -s python/tests` for the [tests](python/tests/test_dvm.py).
+### Prescribed free-air lift
+
+Use a reference section lift coefficient at the same incidence and flow conditions. The modified DVM fits that lift while minimizing the normal velocity error on the camber line, then transfers the circulation to the ground case. This relaxes tangency on the camber line. The image vortices still enforce zero normal velocity at the wall.
+
+The example uses an illustrative reference of 0.58. Both calls use a unit chord and speed.
+
+```matlab
+[cl,cl_free] = dvm_based_model('2212',3,0.25,0.58,100);
+```
+
+```python
+from discrete_vortex_method import ground_effect
+
+r = ground_effect("2212", 3, 0.25, 100, cl_ref=0.58)
+print(r.cl, r.cl_free, r.cl_ref)  # 0.72685, 0.52442, 0.58
+```
+
+`cl_free` is the original free-air DVM result. Omit `cl_ref` in Python for the standard solution. The revised MATLAB function uses quarter-chord height and a dimensionless reference in place of the fixed lift in the earlier script.
+
+The lift constraint follows Partha Mondal, *Wing in Ground Effect*, IISc, 2013, §4.2, Eqs. (4.1)–(4.4).
+
+Run `python -m unittest discover -s python/tests` for the [tests](python/tests).

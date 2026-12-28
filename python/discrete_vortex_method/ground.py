@@ -10,6 +10,7 @@ from .dvm import Solution, _naca, camberline
 class GroundSolution(Solution):
     cl_free: float
     U_inf: float
+    cl_ref: float | None = None
 
     def velocity(self, x, y):
         """Air velocity above the wall, away from the point vortices."""
@@ -43,8 +44,15 @@ def _outline(series, alpha, c, h_qcp):
     return upper, lower
 
 
-def ground_effect(series, alpha_deg, h_qcp, panels=25, *, c=1., U_inf=1., rho=1.):
-    """Steady 2D flow above a slip wall at y=0. h_qcp and c have the same units."""
+def ground_effect(series, alpha_deg, h_qcp, panels=25, *, c=1., U_inf=1., rho=1., cl_ref=None):
+    """Steady section above a slip wall. h_qcp and c have the same units.
+
+    cl_ref optionally prescribes free-air lift coefficient at this incidence.
+    cl_free always reports the unconstrained camber-line result.
+    """
+    if cl_ref is not None and (isinstance(cl_ref, bool) or not isinstance(cl_ref, Real)
+                               or not np.isfinite(cl_ref)):
+        raise ValueError("cl_ref must be a finite free-air lift coefficient")
     if (isinstance(h_qcp, bool) or not isinstance(h_qcp, Real)
             or not np.isfinite(h_qcp) or h_qcp <= 0):
         raise ValueError("h_qcp must be a positive, finite height")
@@ -70,6 +78,12 @@ def ground_effect(series, alpha_deg, h_qcp, panels=25, *, c=1., U_inf=1., rho=1.
     G_img = (y_dist*nx[:, None] - x_dist*ny[:, None]) / (2*np.pi*dist)
     G = free.G - G_img
     R = -U_inf*nx
+    if cl_ref is not None:
+        # Mondal (2013), Eqs. 4.1–4.4. The least-norm correction to R
+        # is parallel to w, where w.T @ G_free = 1.T.
+        w = np.linalg.solve(free.G.T, np.ones(panels))
+        delta = 0.5*U_inf*c*(cl_ref - free.cl)
+        R = R + w*(delta/(w @ w))
     gamma = np.linalg.solve(G, R)
 
     # Exclude the real vortex's self term, retain its own image.
@@ -84,4 +98,4 @@ def ground_effect(series, alpha_deg, h_qcp, panels=25, *, c=1., U_inf=1., rho=1.
     panel_cl = panel_lift / (0.5*rho*U_inf**2*c)
     return GroundSolution(float(panel_cl.sum()), float(panel_lift.sum()), gamma, panel_cl,
                           x_panel, y_panel, x_vort, y_vort, x_coll, y_coll, G, R,
-                          free.cl, U_inf)
+                          free.cl, U_inf, cl_ref)
