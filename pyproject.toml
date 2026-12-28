@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "discrete-vortex-method"
+version = "0.1.0"
+description = "Camber-line discrete vortex method for NACA 4-digit airfoils"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.6"]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["discrete_vortex_method"]
