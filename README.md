@@ -61,3 +61,7 @@ print(r.cl, r.cl_free, r.cl_ref)  # 0.72685, 0.52442, 0.58
 The lift constraint follows Partha Mondal, *Wing in Ground Effect*, IISc, 2013, §4.2, Eqs. (4.1)–(4.4).
 
 Run `python -m unittest discover -s python/tests` for the [tests](python/tests).
+
+## Use and attribution
+
+These examples are intended for education and numerical experimentation. The software is available under the [MIT License](LICENSE). Third-party material retains its original terms.
